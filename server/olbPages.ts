@@ -2,7 +2,7 @@ import { OLB_AUDIENCES } from './olbDecks';
 
 /** Server-rendered One Live Build pages for onelivebuild.com: the landing ("Who are you?"),
  * the admin sign-in and the deck "not found" page. No script, no app bundle: plain HTML
- * and one style block, so a slow tablet shows them at once. Fonts, logo and picture come
+ * and one style block, so a slow tablet shows them at once. Fonts, logo and pictures come
  * from /fonts/ and /brand/olb/, which open without the studio code. */
 
 const escape = (value: string) => value.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
@@ -25,7 +25,7 @@ a{color:var(--palm);text-underline-offset:3px}
 .top img{display:block;width:auto;height:30px}
 .tag{margin:0;color:var(--copper);font-weight:600;font-size:13px;letter-spacing:.14em;text-transform:uppercase}
 h1{margin:0;font:600 clamp(30px,8vw,46px)/1.08 Fraunces,Georgia,serif;letter-spacing:-.015em}
-h1 label{cursor:pointer}
+h2 label{cursor:pointer}
 .card{padding:20px;border:1px solid var(--line);border-radius:18px;background:var(--card);box-shadow:0 22px 50px -34px #1a181466}
 .field{display:grid;gap:6px}
 .field label{font-weight:600;font-size:15px}
@@ -53,49 +53,70 @@ ${extraCss}
 </style></head>`;
 }
 
-/* Phone first. 720-959 px (a tablet held upright): one column, centred, picture on top.
- * 960 px and wider (a tablet on its side, a laptop): the question left, the picture right. */
+/* Phone first: two small pictures side by side, the sentence, the question. 720-959 px (a
+ * tablet held upright): one column, centred, pictures on top. 960 px and wider (a tablet on
+ * its side, a laptop): the words left, the two pictures right, one above the other. */
 const LANDING_CSS = `.page{flex:1;display:grid;gap:16px;align-content:start;padding-top:2px;padding-bottom:24px}
-.art{margin:0;overflow:hidden;border-radius:18px;background:var(--sand);aspect-ratio:5/2}
-.art img{display:block;width:100%;height:100%;object-fit:cover;object-position:80% 100%}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.two figure{margin:0}
+.two figcaption{margin-top:5px;color:var(--muted);font-size:14px;line-height:1.35}
+.pic{display:block;overflow:hidden;border-radius:16px;background:#d6e2dc;aspect-ratio:3/2}
+.pic img{display:block;width:100%;height:100%;object-fit:cover}
 .copy{display:grid;gap:16px;align-content:start}
 .intro{display:grid;gap:4px}
 .intro p{margin:0}
-.intro p:last-child{color:var(--muted)}
+.what{font-size:clamp(27px,7.4vw,40px);line-height:1.12;margin:4px 0 6px}
 .ask{display:grid;gap:14px}
+.ask h2{margin:0;font:600 clamp(24px,6.6vw,32px)/1.1 Fraunces,Georgia,serif;letter-spacing:-.01em}
 .ask .hint{margin:-6px 0 0;color:var(--muted);font-size:15px}
 .pick{position:relative}
 .pick select{appearance:none;-webkit-appearance:none;padding-right:52px;cursor:pointer}
 .pick::after{content:"";position:absolute;right:22px;top:50%;width:10px;height:10px;margin-top:-7px;border-right:2px solid var(--palm);border-bottom:2px solid var(--palm);transform:rotate(45deg);pointer-events:none}
+.truth{display:grid;gap:4px}
+.truth p{margin:0}
+.truth .how{font-size:18px}
+.truth .early{color:var(--muted);font-size:16px}
+.ways{display:flex;flex-wrap:wrap;align-items:center;gap:6px 22px}
 .code{display:flex;align-items:flex-start;margin:0}
 .code .button{width:auto;min-height:48px;padding:10px 24px}
-@media(min-width:520px){.art{aspect-ratio:2/1}.card{padding:26px}}
-@media(min-width:720px) and (max-width:959px){:root{--wrap:672px}.page{align-content:center;gap:24px;padding-bottom:40px}.art{aspect-ratio:16/10}.copy{gap:20px}}
+.write{margin:0;font-size:17px}
+.write a{display:inline-flex;align-items:center;min-height:48px;font-weight:600}
+@media(max-width:519px){.page,.copy{gap:12px}.card{padding:16px 18px}.ask{gap:12px}.pic{aspect-ratio:8/5}.two figcaption{font-size:13px;letter-spacing:-.01em}.truth .how{font-size:17px}.truth .early{font-size:15px}}
+@media(min-width:520px){.card{padding:26px}}
+@media(min-width:720px){.ask{order:1}.ways{order:2}}
+@media(min-width:720px) and (max-width:959px){:root{--wrap:672px}.page{align-content:center;gap:24px;padding-bottom:40px}.copy{gap:20px}}
 @media(min-width:960px){
 :root{--gutter:40px}
 .page{grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);align-items:center;align-content:center;column-gap:56px;padding-top:8px;padding-bottom:40px}
-.art{grid-column:2;grid-row:1;aspect-ratio:auto;height:min(66vh,560px)}
+.two{grid-column:2;grid-row:1;grid-template-columns:1fr;gap:12px}
+.two figcaption{font-size:15px}
+.pic{aspect-ratio:2.06/1}
 .copy{grid-column:1;grid-row:1;gap:20px}
 .card{padding:30px}
 }`;
 
-/** onelivebuild.com/ for everyone: one question, one dropdown, one button. The form works
+/** onelivebuild.com/ for everyone: what the software does in one sentence, what the AI may do,
+ * how early it is; then one question, one dropdown, one button. The form works
  * without any script: GET /decks/?for=<choice> answers with the deck's address. */
 export function landingPage(): string {
   const options = OLB_AUDIENCES.map((audience) => `<option value="${escape(audience.id)}">${escape(audience.label)}</option>`).join('');
-  return `${head('One Live Build', 'Every build, one live plan. Choose who you are and open the short deck for your kind of company.', LANDING_CSS)}<body>
+  return `${head('One Live Build', 'Draw a place in 2D and 3D with its water, power and cooling. An AI proposes changes; nothing changes without your yes. Early software: no engineer has read its figures.', LANDING_CSS)}<body>
 ${LOGO}
 <main class="page">
-<figure class="art"><img src="/brand/olb/hero-1200x630.jpg" alt="A block house on a sandy plot with palms" width="1200" height="630" decoding="async"></figure>
+<div class="two">
+<figure><picture class="pic"><source media="(min-width:960px)" srcset="/brand/olb/place-3d-wide.jpg"><img src="/brand/olb/place-3d.jpg" alt="Our own idea of a small place in 3D: homes with sun roofs, a hall with cooling units, roads and trees" width="640" height="400" decoding="async"></picture><figcaption>Our own idea, in 3D</figcaption></figure>
+<figure><picture class="pic"><source media="(min-width:960px)" srcset="/brand/olb/place-plan-wide.jpg"><img src="/brand/olb/place-plan.jpg" alt="The same idea as a plan: the homes with their water meter, tank, pump and water lines" width="640" height="400" decoding="async"></picture><figcaption>The same idea as a plan</figcaption></figure>
+</div>
 <div class="copy">
-<div class="intro"><p class="tag">Every build, one live plan</p><p>Suppliers, designer, customer and workers on one drawing.</p></div>
+<div class="intro"><p class="tag">Every build, one live plan</p><h1 class="what">Draw a place in 2D and 3D with its water, power and cooling.</h1></div>
 <form class="ask card" action="/decks/" method="get">
-<h1><label for="who">Who are you?</label></h1>
+<h2><label for="who">Who are you?</label></h2>
 <p class="hint" id="who-hint">Pick the closest one. Your short deck opens.</p>
 <div class="pick"><select id="who" name="for" required aria-describedby="who-hint"><option value="" selected disabled>Choose one</option>${options}</select></div>
 <button type="submit">Open the deck ${ARROW}</button>
 </form>
-<p class="code"><a class="button ghost" href="${CODE_ENTRY_HREF}">I have a code</a></p>
+<div class="truth"><p class="how">An AI proposes changes; nothing changes without your yes.</p><p class="early">Early software: no engineer has read its figures.</p></div>
+<div class="ways"><p class="code"><a class="button ghost" href="${CODE_ENTRY_HREF}">I have a code</a></p><p class="write">Write to us: <a href="mailto:victor@ppwellness.co">victor@ppwellness.co</a></p></div>
 </div>
 </main>
 <footer class="foot"><span>${escape(OWNERSHIP_LINE)}</span><a href="/admin">Sign in</a></footer>

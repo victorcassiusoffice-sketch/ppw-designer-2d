@@ -1,3 +1,4 @@
+import { statSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import middleware from '../../middleware';
 import { isLandingSite, LANDING_HOSTS } from '../../server/olbSite';
@@ -60,13 +61,23 @@ describe('onelivebuild.com landing: which addresses get it', () => {
 describe('the landing page', () => {
   it('asks one question with every One Live Build type deck in the dropdown, in order', () => {
     const html = landingPage();
-    expect(html).toContain('<h1><label for="who">Who are you?</label></h1>');
+    expect(html).toContain('<h2><label for="who">Who are you?</label></h2>');
     expect(html).toMatch(/<form class="ask card" action="\/decks\/" method="get">/);
     expect(html).toContain('<select id="who" name="for" required');
     const options = [...html.matchAll(/<option value="([^"]*)"[^>]*>([^<]*)<\/option>/g)].map((m) => [m[1], m[2]]);
     expect(options[0]).toEqual(['', 'Choose one']);
     expect(options.slice(1)).toEqual(OLB_AUDIENCES.map((a) => [a.id, a.label]));
     expect(OLB_AUDIENCES.map((a) => a.label)).toEqual(['Developer', 'Off-plan developer', 'Office developer', 'Builder or contractor', 'MEP or services firm', 'Materials or finish supplier', 'Another build company']);
+  });
+  it('says what the software does, what the AI may do and that it is early, and names no place', () => {
+    const html = landingPage();
+    expect(html.match(/<h1/g)).toHaveLength(1);
+    expect(html).toContain('<h1 class="what">Draw a place in 2D and 3D with its water, power and cooling.</h1>');
+    const text = visibleText(html);
+    expect(text).toContain('An AI proposes changes; nothing changes without your yes.');
+    expect(text).toContain('Early software: no engineer has read its figures.');
+    expect(html).toContain('<a href="mailto:victor@ppwellness.co">victor@ppwellness.co</a>');
+    expect(html).not.toMatch(/c[oô]te d.or|masterplan/i);
   });
   it('links the existing code entry and the admin sign-in, in the One Live Build look with no PPW mark', () => {
     const html = landingPage();
@@ -80,10 +91,13 @@ describe('the landing page', () => {
     expect(html).not.toMatch(/ppw-mark|ppw-favicon|brand\/ppw/);
     expect(visibleText(html).match(/Peak Performance Wellness/g)).toHaveLength(1);
   });
-  it('is light: no script, no 3D, one small picture, tap targets of 48 px or more', () => {
+  it('is light: no script, no 3D, two small pictures, tap targets of 48 px or more', () => {
     const html = landingPage();
     expect(html).not.toMatch(/<script|<iframe|three|\.glb|\/assets\//i);
-    expect(html.match(/<img /g)).toHaveLength(2); // the logo and the picture
+    expect(html.match(/<img /g)).toHaveLength(3); // the logo and the two pictures
+    const pictures = [...html.matchAll(/(?:src|srcset)="(\/brand\/olb\/[^"]+\.jpg)"/g)].map((m) => m[1]);
+    expect(pictures).toHaveLength(4);
+    for (const file of pictures) expect(statSync(`public${file}`).size).toBeLessThan(120_000);
     expect(Buffer.byteLength(html)).toBeLessThan(12_000);
     expect(html).toContain('min-height:56px'); // select and button
     expect(html).toMatch(/\.top a\{[^}]*min-height:48px/);
